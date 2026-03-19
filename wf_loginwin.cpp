@@ -190,14 +190,16 @@ void WF_LoginWin::doConfigure()
 void WF_LoginWin::doLogin()
 {
     if (network_ready_ == false) {
+        qDebug() << "Network is not ready";
         doModify();
         return;
     } else if (account_validated_ == false) {
+        qDebug() << "Account is not validated";
         doSwitch();
         return;
     }
     MainSocket->doSayhello(account_);
-    MainWin = new WF_MainWin(this, this->MainSocket, this->FileSocket, UserIconUrl);
+    MainWin = new WF_MainWin(this, this->MainSocket, this->FileSocket, UserIconUrl, mainMonitorSize_);
     connect(MainWin, SIGNAL(eSendFile(int, QString, int, QString)), FileSocket, SLOT(sSendFile(int, QString, int, QString)));
     connect(FileSocket, SIGNAL(eSendFinished(QString)), MainWin, SLOT(sSendFinished(QString)));
     MainWin->setGeometry((mainMonitorSize_->width() - mainWinSize_->width()) / 2,
@@ -267,7 +269,9 @@ void WF_LoginWin::sRegistered(int status_code, QString account, QString password
     qDebug() << "Registered - Status Code: " << status_code;
     qDebug() << "Account: " << account;
     qDebug() << "Password: " << password;
-    QMessageBox::information(this, "WeFish Info", "注册成功，请记住你的ID：" + account, QMessageBox::Yes);
+    WF_MessageWin *MessageWin = new WF_MessageWin(this, "Info", "注册成功，请记住你的ID： " + account);
+    MessageWin->setGeometry((mainMonitorSize_->width() - 300) / 2, (mainMonitorSize_->height() - 150) / 2, 300, 150);
+    MessageWin->show();
     configSetting->setValue("/User/ACCOUNT", account);
     QString encrypted_password = cryptor_.Encrypt(password.toUtf8());
     configSetting->setValue("/User/PW", encrypted_password);
@@ -279,13 +283,17 @@ void WF_LoginWin::sExpired(int status_code, QString new_invite_code)
 {
     qDebug() << "Expired - Status Code: " << status_code;
     qDebug() << "New Invite Code: " << new_invite_code;
-    QMessageBox::information(this, "WeFish Info", "邀请码过期，新邀请码为：" + new_invite_code, QMessageBox::Yes);
+    WF_MessageWin *MessageWin = new WF_MessageWin(this, "Info", "邀请码过期，新邀请码为：" + new_invite_code);
+    MessageWin->setGeometry((mainMonitorSize_->width() - 300) / 2, (mainMonitorSize_->height() - 150) / 2, 300, 150);
+    MessageWin->show();
 }
 
 void WF_LoginWin::sRejected(int status_code)
 {
     qDebug() << "Rejected - Status Code: " << status_code;
-    QMessageBox::information(this, "WeFish Info", "注册失败，邀请码错误！", QMessageBox::Yes);
+    WF_MessageWin *MessageWin = new WF_MessageWin(this, "Info", "注册失败，邀请码错误！");
+    MessageWin->setGeometry((mainMonitorSize_->width() - 300) / 2, (mainMonitorSize_->height() - 150) / 2, 300, 150);
+    MessageWin->show();
 }
 
 void WF_LoginWin::sValidate(int status_code, int account, QString name, QString icon)
@@ -316,7 +324,7 @@ void WF_LoginWin::sVersionExpired()
     qDebug() << "Version Expired!!!";
     version_expired_ = true;
     this->hide();
-    UpgraderWin->setGeometry(this->pos().rx() - 100, this->pos().ry(), 500, 300);
+    UpgraderWin->setGeometry((mainMonitorSize_->width() - 500) / 2, (mainMonitorSize_->height() - 300) / 2, 500, 300);
     UpgraderWin->show();
     emit eUpgradeRequest(0);
 }

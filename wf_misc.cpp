@@ -7,6 +7,7 @@
 ***********************************/
 #include "wf_misc.h"
 #include "wf_config.h"
+#include "wf_messagewin.h"
 #include "QMouseEvent"
 #include <QDebug>
 
@@ -47,8 +48,10 @@ WF_Setting::WF_Setting(QWidget * parent) : QLabel(parent)
 {
     this->setStyleSheet("border-image:url(:/Res/graySetting.png);outset;");
     menu = new QMenu("个人信息");
+    change_password = new QAction("修改密码", this);
     change_icon = new QAction("更换头像", this);
     setting = new QAction("设置", this);
+    menu->addAction(change_password);
     menu->addAction(change_icon);
     //menu->addSeparator();
     menu->addAction(setting);
@@ -56,7 +59,7 @@ WF_Setting::WF_Setting(QWidget * parent) : QLabel(parent)
     //menu->setAttribute(Qt::WA_TranslucentBackground);
     menu->setStyleSheet("QMenu {"
                         "width:140px;"
-                        "height:90px;"
+                        "height:135px;"
                         "font-size:14px;"
                         "background-color: rgb(41, 41, 41);"
                         "color: rgb(140,140,140);"
@@ -70,6 +73,7 @@ WF_Setting::WF_Setting(QWidget * parent) : QLabel(parent)
                         "QMenu::item:selected {"
                         "background-color: rgb(48, 49, 51);}");
 
+   connect(change_password, SIGNAL(triggered()), this, SLOT(sChangePassword()));
    connect(change_icon, SIGNAL(triggered()), this, SLOT(sChangeIcon()));
 }
 
@@ -79,7 +83,7 @@ void WF_Setting::mousePressEvent(QMouseEvent *event) {
         QPoint gp = event->globalPos();
         QPoint pos = mapToGlobal(this->pos());
         int Xoffset = gp.rx() - pos.rx();
-        menu->exec(QPoint(gp.rx() - Xoffset + 30, gp.ry() - 70));
+        menu->exec(QPoint(gp.rx() - Xoffset + 30, gp.ry() - 115));
     }
 }
 
@@ -100,6 +104,11 @@ void WF_Setting::leaveEvent(QEvent *event)
 {
     Q_UNUSED(event)
     this->setStyleSheet("border-image:url(:/Res/graySetting.png);outset;");
+}
+
+void WF_Setting::sChangePassword()
+{
+    emit eChangedPassword();
 }
 
 void WF_Setting::sChangeIcon()
@@ -174,7 +183,9 @@ void WF_LoginSettingWin::paintEvent(QPaintEvent *event)
 void WF_LoginSettingWin::doSave()
 {
     if (IPLineEdit->text() == "" || PortLineEdit->text() == "") {
-        QMessageBox::information(this, "WeFish Info", "不能为空！", QMessageBox::Yes);
+        WF_MessageWin *MessageWin = new WF_MessageWin(this, "Info", "不能为空！");
+        MessageWin->setGeometry((mainMonitorSize_->width() - 300) / 2, (mainMonitorSize_->height() - 150) / 2, 300, 150);
+        MessageWin->show();
     } else {
         qDebug() << "Update Configuration - IP: " << IPLineEdit->text();
         configSetting->setValue("/Network/SERVER_IP", IPLineEdit->text());
@@ -277,7 +288,9 @@ void WF_LoginRegisterWin::doRegister()
 {
     if (NameLineEdit->text() == "" || PasswordLineEdit->text() == "" || \
         CodeLineEdit->text() == "" || ImagePath == "") {
-        QMessageBox::information(this, "WeFish Info", "不能为空, 包括头像！", QMessageBox::Yes);
+        WF_MessageWin *MessageWin = new WF_MessageWin(this, "Info", "不能为空, 包括头像！");
+        MessageWin->setGeometry((mainMonitorSize_->width() - 300) / 2, (mainMonitorSize_->height() - 150) / 2, 300, 150);
+        MessageWin->show();
     } else {
         emit eUserRegister(NameLineEdit->text(), PasswordLineEdit->text(), CodeLineEdit->text(), ImagePath);
         this->close();
@@ -339,10 +352,91 @@ void WF_LoginSwitchWin::paintEvent(QPaintEvent *event)
 void WF_LoginSwitchWin::doUserSwitch()
 {
     if (AccountLineEdit->text() == "" || PasswordLineEdit->text() == "") {
-        QMessageBox::information(this, "WeFish Info", "不能为空！", QMessageBox::Yes);
+        WF_MessageWin *MessageWin = new WF_MessageWin(this, "Info", "不能为空！");
+        MessageWin->setGeometry((mainMonitorSize_->width() - 300) / 2, (mainMonitorSize_->height() - 150) / 2, 300, 150);
+        MessageWin->show();
     } else {
         emit eUserSwitch(AccountLineEdit->text(), PasswordLineEdit->text());
         this->close();
+    }
+}
+
+WF_SettingPwWin::WF_SettingPwWin(QWidget * parent, QSize * frameSize)
+    : WF_BaseWin(nullptr)
+    , frameSize_(frameSize)
+{
+    Q_UNUSED(parent)
+    this->setMinimumSize(frameSize_->width(), frameSize_->height());
+    this->setMaximumSize(frameSize_->width(), frameSize_->height());
+    this->setGeometry((mainMonitorSize_->width() - frameSize_->width()) / 2, (mainMonitorSize_->height() - frameSize_->height()) / 2, frameSize_->width(), frameSize_->height());
+    this->CloseButton->setGeometry((frameSize_->width() - 33), 0, 33, 24);
+
+    QFont font = QFont("Microsoft YaHei");
+    font.setPixelSize(14);
+
+    OldPasswordLabel = new QLabel(this);
+    OldPasswordLabel->setGeometry(60, 50, 120, 25);
+    OldPasswordLabel->setText("原密码: ");
+    OldPasswordLabel->setFont(font);
+    NewPasswordLabel = new QLabel(this);
+    NewPasswordLabel->setGeometry(60, 95, 120, 25);
+    NewPasswordLabel->setText("新密码: ");
+    NewPasswordLabel->setFont(font);
+    DualPasswordLabel = new QLabel(this);
+    DualPasswordLabel->setGeometry(60, 140, 120, 25);
+    DualPasswordLabel->setText("新密码确认: ");
+    DualPasswordLabel->setFont(font);
+
+    OldPasswordLineEdit = new QLineEdit(this);
+    OldPasswordLineEdit->setGeometry(210, 50, 130, 25);
+    OldPasswordLineEdit->setFont(font);
+    OldPasswordLineEdit->setEchoMode(QLineEdit::Password);
+    NewPasswordLineEdit = new QLineEdit(this);
+    NewPasswordLineEdit->setGeometry(210, 95, 130, 25);
+    NewPasswordLineEdit->setFont(font);
+    NewPasswordLineEdit->setEchoMode(QLineEdit::Password);
+    DualPasswordLineEdit = new QLineEdit(this);
+    DualPasswordLineEdit->setGeometry(210, 140, 130, 25);
+    DualPasswordLineEdit->setFont(font);
+    DualPasswordLineEdit->setEchoMode(QLineEdit::Password);
+
+    ChangePasswordBtn = new QPushButton(this);
+    ChangePasswordBtn->setGeometry((frameSize_->width() - 180) / 2, 200, 180, 35);
+    ChangePasswordBtn->setFont(font);
+    ChangePasswordBtn->setText("确认修改");
+    ChangePasswordBtn->setStyleSheet("background: rgb(7, 193, 96); border-radius:4px; color:rgb(255, 255, 255);outset;");
+
+    connect(ChangePasswordBtn, &QPushButton::clicked, this, &WF_SettingPwWin::doChangePassword);
+}
+
+void WF_SettingPwWin::paintEvent(QPaintEvent *event)
+{
+    Q_UNUSED(event)
+
+    QFont font = QFont("Microsoft YaHei");
+    font.setPixelSize(13);
+
+    QPainter painter(this);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QBrush(QColor(255, 255, 255)));
+    painter.drawRoundedRect(0, 0, frameSize_->width(), frameSize_->height(), 0, 0);
+    painter.setPen(QPen(Qt::gray));
+    painter.setFont(font);
+    painter.drawText(QRect(8, 7, 50, 20), "WeFish");
+}
+
+void WF_SettingPwWin::doChangePassword()
+{
+    if (OldPasswordLineEdit->text() == "" || NewPasswordLineEdit->text() == "" || DualPasswordLineEdit->text() == "") {
+        WF_MessageWin *MessageWin = new WF_MessageWin(this, "Info", "不能为空！");
+        MessageWin->setGeometry((mainMonitorSize_->width() - 300) / 2, (mainMonitorSize_->height() - 150) / 2, 300, 150);
+        MessageWin->show();
+    } else if (NewPasswordLineEdit->text() != DualPasswordLineEdit->text()) {
+        WF_MessageWin *MessageWin = new WF_MessageWin(this, "Info", "新密码不一致！");
+        MessageWin->setGeometry((mainMonitorSize_->width() - 300) / 2, (mainMonitorSize_->height() - 150) / 2, 300, 150);
+        MessageWin->show();
+    } else {
+        emit eSubmitPassword(OldPasswordLineEdit->text(), NewPasswordLineEdit->text());
     }
 }
 

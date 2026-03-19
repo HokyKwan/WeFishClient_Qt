@@ -17,6 +17,7 @@
 #include "wf_filesocket.h"
 #include "wf_upgraderwin.h"
 
+
 class WF_LoginWin : public QWidget
 {
     Q_OBJECT

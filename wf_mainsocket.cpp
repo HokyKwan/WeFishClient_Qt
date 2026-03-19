@@ -85,6 +85,8 @@ void WF_MainSocket::doMessageReceived(QString const &msg)
                 } else {
                     emit eInvalidate(param->get("StatusCode"));
                 }
+            } else if (param->get("Method") == "SettingRequest") {
+                emit eSettingPWFeedback(param->get("StatusCode"));
             }
         } else if (entity->is_notification()) {
             jsonrpcpp::notification_ptr notification = std::dynamic_pointer_cast<jsonrpcpp::Notification>(entity);
@@ -118,6 +120,12 @@ void WF_MainSocket::doMessageReceived(QString const &msg)
                 int account = notification->params().get("Account");
                 std::string name = notification->params().get("Name");
                 emit eOffline(account, QString::fromStdString(name));
+            } else if (notification->method() == "SettingNotification") {
+                int account = notification->params().get("Account");
+                std::string icon_str = notification->params().get("Icon");
+                QByteArray icon_byte_array = QString::fromStdString(icon_str).toUtf8();
+                QPixmap icon = ImageHandler->Base64ToImage(icon_byte_array);
+                emit eSettingNotify(account, icon);
             }
         } else {
             qDebug() << "Not registered feedback\n";

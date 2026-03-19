@@ -17,10 +17,11 @@
 
 
 WF_MainWin::WF_MainWin(QWidget *parent, WF_MainSocket* mainSocket,
-                       WF_FileSocket* fileSocket, QString UserIconUrl)
+    WF_FileSocket* fileSocket, QString UserIconUrl, QSize *mainMonitorSize)
     : QWidget(nullptr)
     , width_(920)
     , height_(635)
+    , mainMonitorSize_(mainMonitorSize)
     , MainSocket(mainSocket)
     , FileSocket(fileSocket)
     , userIconUrl_(UserIconUrl)
@@ -49,6 +50,7 @@ WF_MainWin::WF_MainWin(QWidget *parent, WF_MainSocket* mainSocket,
     ChattingIcon->setPixmap(QPixmap(":/Res/chatIcon.png").scaled(30, 30));
     Setting = new WF_Setting(this);
     Setting->setGeometry(12, 592, 30, 30);
+    SettingPwWin = new WF_SettingPwWin(this, new QSize(400, 260));
 
     ChatView = new WF_ChatView(this);
     ChatView->setGeometry(QRect(ChatViewFrame_.x(), ChatViewFrame_.y(), ChatViewFrame_.width(), ChatViewFrame_.height()));
@@ -84,8 +86,8 @@ WF_MainWin::WF_MainWin(QWidget *parent, WF_MainSocket* mainSocket,
     ImageHandler = new WF_ImageHandler();
     Icon_ = ImageHandler->ImageToBase64(userIconUrl_);
 
-    connect(FriendList, &WF_FriendListView::ClickSig, [=](UserItemData itemdata) {NameLabel->setText(itemdata.Name);});
-    connect(FriendList, SIGNAL(ClickSig(UserItemData)), this, SLOT(Flush(UserItemData)));
+    connect(FriendList, &WF_FriendListView::eClickSig, [=](UserItemData itemdata) {NameLabel->setText(itemdata.Name);});
+    connect(FriendList, SIGNAL(eClickSig(UserItemData)), this, SLOT(Flush(UserItemData)));
     connect(FriendList, SIGNAL(AddOthersMessageSig(QPixmap, QString, QString, bool)), ChatView, SLOT(NotifyOthersMessage(QPixmap, QString, QString, bool)));
     connect(FriendList, SIGNAL(AddSelfMessageSig(QPixmap, QString, bool)), ChatView, SLOT(NotifySelfMessage(QPixmap, QString, bool)));
     connect(CloseButton, &QPushButton::clicked, [this] {this->close();});
@@ -99,13 +101,18 @@ WF_MainWin::WF_MainWin(QWidget *parent, WF_MainSocket* mainSocket,
     connect(MainSocket, SIGNAL(eOnline(int, QString, QPixmap)), FriendList, SLOT(sOnline(int, QString, QPixmap)));
     connect(MainSocket, SIGNAL(eOffline(int, QString)), FriendList, SLOT(sOffline(int, QString)));
     connect(MainSocket, &WF_MainSocket::eNotify, [this] {QApplication::alert(this);});
+    connect(MainSocket, SIGNAL(eSettingNotify(int, QPixmap)), FriendList, SLOT(sSettingNotify(int, QPixmap)));
     connect(MainSocket, SIGNAL(eNotify(int, QString, QPixmap, int, QString, QString)), FriendList, SLOT(sNotify(int, QString, QPixmap, int, QString, QString)));
     connect(MainSocket, &WF_MainSocket::applicationshutdown, this, &WF_MainWin::ApplicationShutDown);
     connect(MainSocket, &WF_MainSocket::servershutdown, this, &WF_MainWin::ApplicationShutDown);
+    connect(MainSocket, SIGNAL(eSettingPWFeedback(int)), this, SLOT(sSettingPWFeedback(int)));
     connect(FileSocket, SIGNAL(eNotify(int, QString, QPixmap, int, QString, QString)), FriendList, SLOT(sNotify(int, QString, QPixmap, int, QString, QString)));
     connect(ChatView, SIGNAL(PictureContentClicked(QPixmap)), this, SLOT(PictureBrowser(QPixmap)));
     connect(Setting, SIGNAL(eChangedIcon(QString)), FriendList, SLOT(sChangedIcon(QString)));
     connect(Setting, &WF_Setting::eChangedIcon, [=](QString imagePath) {this->UserIcon->setPixmap(QPixmap(imagePath).scaled(40, 40));});
+    connect(Setting, SIGNAL(eChangedIcon(QString)), this, SLOT(sChangedIcon(QString)));
+    connect(Setting, SIGNAL(eChangedPassword()), this, SLOT(sChangedPassword()));
+    connect(SettingPwWin, SIGNAL(eSubmitPassword(QString, QString)), this, SLOT(sSubmitPassword(QString, QString)));
 }
 
 WF_MainWin::~WF_MainWin()
@@ -267,11 +274,15 @@ void WF_MainWin::ApplicationShutDown(ShutDownReason reason)
     if (isClosed) return;
     switch (reason) {
     case REASON_USERCONFLICT: {
-        QMessageBox::warning(NULL, "WeFish Warning", "用户已登录，请切换用户", QMessageBox::Yes);
+        WF_MessageWin *MessageWin = new WF_MessageWin(this, "Warning", "用户已登录，请切换用户");
+        MessageWin->setGeometry((mainMonitorSize_->width() - 300) / 2, (mainMonitorSize_->height() - 150) / 2, 300, 150);
+        MessageWin->show();
         break;
     }
     case REASON_SERVERLOST:
-        QMessageBox::warning(NULL, "WeFish Warning", "服务器已断开", QMessageBox::Yes);
+        WF_MessageWin *MessageWin = new WF_MessageWin(this, "Warning", "服务器已断开");
+        MessageWin->setGeometry((mainMonitorSize_->width() - 300) / 2, (mainMonitorSize_->height() - 150) / 2, 300, 150);
+        MessageWin->show();
         break;
     }
     this->close();
@@ -299,3 +310,56 @@ void WF_MainWin::PictureBrowser(QPixmap pic)
     picBrowser->SetQpixmap(pic);
     PicBrowserWin->show();
 }
+
+void WF_MainWin::sChangedIcon(QString imagepath)
+{
+    QByteArray byteArray = ImageHandler->ImageToBase64(imagepath);
+    QString newIconBased = byteArray.data();
+
+    jsonrpcpp::request_ptr request(nullptr);
+    request.reset(new jsonrpcpp::Request(jsonrpcpp::Id(MESSAGE_TYPE_SETTING), "SettingRequest", \
+                                            jsonrpcpp::Parameter("Account", account_, \
+                                                                "Alter", 1, \
+                                                                "Icon", newIconBased.toUtf8())));
+
+    QString msg = QString(request->to_json().dump().data());
+
+    QByteArray cipher = MainSocket->cryptor_.Encrypt(msg.toUtf8());
+    msg = cipher + "\r\n";
+
+    MainSocket->socket->write(msg.toUtf8());
+}
+
+void WF_MainWin::sChangedPassword()
+{
+    SettingPwWin->show();
+}
+
+void WF_MainWin::sSubmitPassword(QString old_password, QString new_password)
+{
+    jsonrpcpp::request_ptr request(nullptr);
+    request.reset(new jsonrpcpp::Request(jsonrpcpp::Id(MESSAGE_TYPE_SETTING), "SettingRequest", \
+                                            jsonrpcpp::Parameter("Account", account_, \
+                                                                "Alter", 0, \
+                                                                "OldPassword", old_password.toUtf8(), \
+                                                                "NewPassword", new_password.toUtf8())));
+
+    QString msg = QString(request->to_json().dump().data());
+
+    QByteArray cipher = MainSocket->cryptor_.Encrypt(msg.toUtf8());
+    msg = cipher + "\r\n";
+
+    MainSocket->socket->write(msg.toUtf8());
+}
+
+void WF_MainWin::sSettingPWFeedback(int status_code)
+{
+    if (status_code == 0) {
+        SettingPwWin->close();
+    } else {
+        WF_MessageWin *MessageWin = new WF_MessageWin(this, "Warning", "密码修改失败");
+        MessageWin->setGeometry((mainMonitorSize_->width() - 300) / 2, (mainMonitorSize_->height() - 150) / 2, 300, 150);
+        MessageWin->show();
+    }
+}
+

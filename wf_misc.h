@@ -66,11 +66,15 @@ public:
         connect(CloseButton, &QPushButton::clicked, [this] {this->close();});
         this->setWindowFlags(Qt::FramelessWindowHint);
 
+        int screen_number = QApplication::desktop()->screenNumber(this);
+        if (screen_number < 0) screen_number = 0;
+        mainMonitorSize_ = new QSize(QGuiApplication::screens().at(screen_number)->geometry().size());
     };
     ~WF_BaseWin() {};
 
 protected:
     QPoint offset_;
+    QSize* mainMonitorSize_;
     void mousePressEvent(QMouseEvent *event) {
         if (event->button() == Qt::LeftButton) {
             QPoint startPos = event->globalPos();
@@ -116,14 +120,17 @@ protected:
 
 private:
     QMenu* menu;
-    QAction * change_icon ;
-    QAction * setting;
+    QAction* change_password;
+    QAction* change_icon;
+    QAction* setting;
     QString Image_Path;
 
 signals:
+    void eChangedPassword();
     void eChangedIcon(QString path);
 
 public slots:
+    void sChangePassword();
     void sChangeIcon();
 };
 
@@ -202,8 +209,30 @@ private:
     QLineEdit* AccountLineEdit;
     QLineEdit* PasswordLineEdit;
     QPushButton* SwitchBtn;
+};
 
+class WF_SettingPwWin : public WF_BaseWin
+{
+    Q_OBJECT
+public:
+    WF_SettingPwWin(QWidget * parent, QSize * frameSize);
+    ~WF_SettingPwWin() {};
 
+    void paintEvent(QPaintEvent *event);
+    void doChangePassword();
+
+signals:
+    void eSubmitPassword(QString old_password, QString new_password);
+
+private:
+    QSize* frameSize_;
+    QLabel* OldPasswordLabel;
+    QLabel* NewPasswordLabel;
+    QLabel* DualPasswordLabel;
+    QLineEdit* OldPasswordLineEdit;
+    QLineEdit* NewPasswordLineEdit;
+    QLineEdit* DualPasswordLineEdit;
+    QPushButton* ChangePasswordBtn;
 };
 
 class WF_Filer

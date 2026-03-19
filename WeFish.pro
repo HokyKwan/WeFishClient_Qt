@@ -27,6 +27,7 @@ SOURCES += \
     wf_loginwin.cpp \
     wf_mainsocket.cpp \
     wf_mainwin.cpp \
+    wf_messagewin.cpp \
     wf_misc.cpp \
     wf_upgraderwin.cpp
 
@@ -45,6 +46,7 @@ HEADERS += \
     wf_loginwin.h \
     wf_mainsocket.h \
     wf_mainwin.h \
+    wf_messagewin.h \
     wf_misc.h \
     wf_upgraderwin.h
 

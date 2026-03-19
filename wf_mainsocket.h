@@ -53,6 +53,8 @@ signals:
     void eRejected(int status_code);
     void eValidate(int status_code, int account, QString name, QString icon);
     void eInvalidate(int status_code);
+    void eSettingNotify(int account, QPixmap icon);
+    void eSettingPWFeedback(int status_code);
 
 private:
     QString ip_;

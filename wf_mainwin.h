@@ -17,14 +17,17 @@
 #include "wf_mainsocket.h"
 #include "wf_filesocket.h"
 #include "wf_browser.h"
+#include "wf_messagewin.h"
 #include "wf_misc.h"
+
 
 class WF_MainWin : public QWidget
 {
     Q_OBJECT
 public:
     explicit WF_MainWin(QWidget *parent = nullptr, WF_MainSocket* mainSocket = nullptr,
-                        WF_FileSocket* fileSocket = nullptr, QString UserIconUrl = NULL);
+                        WF_FileSocket* fileSocket = nullptr, QString UserIconUrl = NULL,
+                        QSize *mainMonitorSize = nullptr);
     ~WF_MainWin();
 
     void paintEvent(QPaintEvent *event);
@@ -89,10 +92,12 @@ private:
     QRectF ChatInputFrame_;
     QRectF SendBtnFrame_;
     QLabel* NameLabel;
+    QSize* mainMonitorSize_;
 
     QLabel* UserIcon;
     QLabel* ChattingIcon;
     WF_Setting* Setting;
+    WF_SettingPwWin* SettingPwWin;
     WF_ChatView* ChatView;
     WF_FriendListView* FriendList;
     WF_ChatInput* ChatInput;
@@ -121,6 +126,10 @@ private slots:
     void Flush(UserItemData itemdata);
     void ApplicationShutDown(ShutDownReason reason);
     void PictureBrowser(QPixmap pic);
+    void sChangedIcon(QString imagepath);
+    void sChangedPassword();
+    void sSubmitPassword(QString old_password, QString new_password);
+    void sSettingPWFeedback(int status_code);
 };
 
 #endif // WF_MAINWIN_H

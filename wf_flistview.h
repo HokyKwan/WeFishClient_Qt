@@ -81,11 +81,12 @@ private slots:
     void sSayHello(int others_account, QString others_name, QPixmap others_icon);
     void sOnline(int others_account, QString others_name, QPixmap others_icon);
     void sOffline(int others_account, QString others_name);
+    void sSettingNotify(int others_account, QPixmap others_icon);
     void sNotify(int sender_account, QString sender_name, QPixmap icon, int to_id, QString content, QString content_type);
     void sChangedIcon(QString pic_path);
 
 signals:
-    void ClickSig(UserItemData itemdata);
+    void eClickSig(UserItemData itemdata);
     void AddOthersMessageSig(QPixmap icon, QString name, QString content, bool isPic);
     void AddSelfMessageSig(QPixmap icon, QString content, bool isPic);
 };

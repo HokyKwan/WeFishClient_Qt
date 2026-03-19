@@ -171,6 +171,14 @@ void WF_FriendListView::sOffline(int others_account, QString others_name)
     this->RemoveFriend(others_account);
 }
 
+void WF_FriendListView::sSettingNotify(int others_account, QPixmap others_icon)
+{
+    user_icon_map.insert(others_account, others_icon);
+    UserItemData ItemData = this->GetFriend(others_account);
+    ItemData.Pic = others_icon;
+    this->SetFriend(this->GetItemIndexInList(others_account), ItemData);
+}
+
 void WF_FriendListView::sNotify(int sender_account, QString sender_name, QPixmap icon, int to_account, QString content, QString content_type)
 {
     UserItemData senderItemdata;
@@ -248,5 +256,5 @@ void WF_FriendListView::ListClick(QModelIndex index)
     currentFriendItem_ = index.data(Qt::UserRole+1).value<UserItemData>();
     currentFriendItem_.Unread = false;
     this->SetFriend(CurRowIdx, currentFriendItem_);
-    emit ClickSig(currentFriendItem_);
+    emit eClickSig(currentFriendItem_);
 }

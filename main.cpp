@@ -22,6 +22,7 @@ QString WF_ALL_DIR = WF_DIR + "\\All Users";
 QString WF_CONF_DIR = WF_ALL_DIR + "\\config";
 QString WF_UPDT_DIR = WF_ALL_DIR + "\\updt";
 
+
 int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);

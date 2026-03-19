@@ -93,6 +93,7 @@ void WF_FileSocket::doMessageReceived(QString const &msg)
                 doUpgradeFileTransfer();
             } else if (param->get("Method") == "UpgradeProcessing") {
                 int process = param->get("Process");
+                std::string checksum = param->get("Checksum");
 
                 std::string content = CBASE64::Decode(param->get("Content"));
                 QByteArray decrypt(QByteArray::fromRawData(content.c_str(), content.size()));
@@ -106,13 +107,19 @@ void WF_FileSocket::doMessageReceived(QString const &msg)
                     file_stream.open(QIODevice::WriteOnly);
                     QByteArray data = upgrade_stream_->Pop();
                     file_stream.write(data, data.size());
-                    QString WF_DesktopLinkPath = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation) + "\\WeFish.lnk";
-                    file_stream.link(WF_DesktopLinkPath);
                     file_stream.close();
-                    QString WF_DesktopPath = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation) + "\\WeFish.exe";
-                    QFile WF_DesktopExe(WF_DesktopPath);
-                    if (WF_DesktopExe.exists()) {
-                        QFile::remove(WF_DesktopPath);
+                    QString md5sum = cryptor_.MD5Encrypt(WF_UPDT_DIR + "\\WeFish.exe");
+
+                    if (md5sum.toUpper() == QString::fromStdString(checksum)) {
+                        qDebug() << "Succeed to Upgrade Chechsum: " << QString::fromStdString(checksum) << " - " << md5sum.toUpper();
+                        QString WF_DesktopLinkPath = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation) + "\\WeFish.lnk";
+                        if (QFile::link(WF_UPDT_DIR + "\\WeFish.exe", WF_DesktopLinkPath)) {
+                            qDebug() << "Succeed to Create Desktop Link";
+                        } else {
+                            qDebug() << "Failed to Create Desktop Link";
+                        }
+                    } else {
+                        qDebug() << "Failed to Upgrade Checksum: " << QString::fromStdString(checksum) << " - " << md5sum.toUpper();
                     }
                 }
             }
